@@ -1,0 +1,15 @@
+[Desktop Entry]
+Name=G14 Hub
+Comment=Desktop tools and phone controls
+Type=Application
+Exec=/usr/bin/python3 "@DIR@/hub.py"
+Icon=@DIR@/hub.svg
+Terminal=false
+Categories=Utility;Qt;KDE;
+Keywords=PowerToys;Phone Link;Android;KDE Connect;OCR;Color;Tiles;Tools;
+StartupNotify=false
+Actions=Phone;
+
+[Desktop Action Phone]
+Name=Phone dashboard
+Exec=/usr/bin/python3 "@DIR@/hub.py" --phone
