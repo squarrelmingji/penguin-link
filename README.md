@@ -22,10 +22,12 @@ The launcher disables scrcpy automatic clipboard sync.
 
 ## Desktop
 
+Use Ctrl+1 for Desktop and Ctrl+2 for Phone. Ctrl+K focuses search. Enter opens the first match. Escape clears search.
 The tool search accepts names such as FancyZones, OCR and PowerRename. Meta means the Windows key.
 Use Shift while dragging a window into an edited tile. Shortcuts opens KDE key bindings.
 Color picker and Text extractor copy results to the clipboard. OCR runs locally using English data.
-Keep awake pauses idle sleep for one hour or until stopped. Quitting releases the request.
+Choose 30 minutes, 1 hour, 2 hours or 4 hours and click Start to pause idle sleep.
+The skyline changes to sunrise while Keep awake runs. Stop or quit to restore normal sleep.
 KRename previews batch changes. Configure Deskflow separately on each computer before sharing input.
 
 ## Local build

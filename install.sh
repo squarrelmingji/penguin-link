@@ -8,7 +8,7 @@ test -x runtime/scrcpy/scrcpy
 test -x runtime/bin/tesseract
 install -d -m700 "$target"
 mkdir -p "$menu" "$startup"
-install -m 644 actions.py connect.py hub.py style.py hub.svg android.png "$target"
+install -m 644 actions.py connect.py hub.py style.py landscape.py hub.svg android.png "$target"
 cp -a runtime "$target/"
 sed "s|@DIR@|$target|g" g14-hub.desktop > "$target/g14-hub.desktop"
 desktop-file-validate "$target/g14-hub.desktop"

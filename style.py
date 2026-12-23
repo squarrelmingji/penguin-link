@@ -24,12 +24,36 @@ PATHS = {
 }
 
 
-def icon(name, color="#84ccff", tile=False):
-    bg = '<rect width="40" height="40" rx="11" fill="'+color+'" fill-opacity=".13"/>' if tile else ""
-    box = "0 0 40 40" if tile else "0 0 24 24"
-    transform = "translate(8 8)" if tile else ""
-    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}">{bg}<path transform="{transform}" d="{PATHS[name]}" stroke="{color}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-    image = QPixmap(96, 96)
+PATHS.update({
+    "desktop": "M4 3h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V5q0-2 2-2z M8 21h8 M12 17v4",
+    "next": "M9 6l6 6-6 6",
+    "down": "M6 9l6 6 6-6",
+    "refresh": "M20 10a8 8 0 1 0 0 5 M20 4v6h-6",
+    "play": "M6 4v16l13-8z",
+    "stop": "M5 5h14v14H5z",
+    "color": "M13 6l5 5 M14 7l4-4q3-1 3 3l-4 4 M14 8L4 18l-1 3 3-1 10-10",
+    "search": "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6",
+    "folder": "M3 4h6l2 3h10v12q0 1-1 1H4q-1 0-1-1z M3 10h18",
+})
+TINTS = {
+    "blue": ("#57adff", "#2362de"), "lilac": ("#ad88ff", "#6747dd"),
+    "teal": ("#32c5b1", "#078480"), "orange": ("#ffb74c", "#ee692a"),
+    "rose": ("#ff8a9d", "#d74172"), "slate": ("#92a2bc", "#536582"),
+}
+
+
+def icon(name, color="#ffffff", tint=None):
+    bg, transform, box = "", "", "0 0 24 24"
+    if tint:
+        top, low = TINTS[tint]
+        bg = f'''<defs><linearGradient id="ink" x1="0" x2=".3" y1="0" y2="1">
+        <stop stop-color="{top}"/><stop offset="1" stop-color="{low}"/></linearGradient></defs>
+        <rect x=".5" y=".5" width="39" height="39" rx="11" fill="url(#ink)"
+         stroke="white" stroke-opacity=".15"/>'''
+        transform, box = "translate(8 8)", "0 0 40 40"
+    fill = color if name in ("play", "stop") else "none"
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}">{bg}<path transform="{transform}" d="{PATHS[name]}" stroke="{color}" stroke-width="1.8" fill="{fill}" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    image = QPixmap(120, 120)
     image.fill(Qt.transparent)
     with QPainter(image) as painter:
         QSvgRenderer(svg.encode()).render(painter)
@@ -38,37 +62,48 @@ def icon(name, color="#84ccff", tile=False):
 
 def theme(dark):
     if dark:
-        bg, card, edge, ink, muted, hover = "#171e29", "#222c3a", "#344154", "#edf4fc", "#afc0d4", "#2b394d"
-        colors = ["#74bdff", "#54dbc3", "#bba6ff", "#ffbd73"]
+        bg, card, edge = "#191b21", "#252830", "#373a43"
+        ink, muted, hover, accent = "#f6f6fd", "#b1b5c4", "#323644", "#b2bcff"
+        track, thumb = "#111318", "#373c48"
     else:
-        bg, card, edge, ink, muted, hover = "#f3f6fa", "#ffffff", "#dce3ed", "#182638", "#53657b", "#eaf2ff"
-        colors = ["#1768bb", "#007a6c", "#7251bd", "#b45312"]
-    return colors, f"""
-    QWidget {{font-size: 14px; color:{ink};}}
-    QMainWindow, QWidget#surface, QScrollArea, QScrollArea > QWidget > QWidget {{background:{bg};}}
+        bg, card, edge = "#f2f3f7", "#ffffff", "#dfe1eb"
+        ink, muted, hover, accent = "#1a1c26", "#5c6374", "#eef0fc", "#454aba"
+        track, thumb = "#e2e4ed", "#ffffff"
+    return ink, muted, f"""
+    QWidget {{font-family:'Adwaita Sans';font-size:14px;color:{ink};}}
+    QMainWindow, QWidget#surface, QScrollArea, QScrollArea > QWidget > QWidget, QStatusBar {{background:{bg};}}
     QLabel {{background:transparent;}}
-    QLabel#title {{font-size:27px;font-weight:700;}}
-    QLabel#section {{font-size:16px;font-weight:650;}}
+    QLabel#brand, QLabel#title, QLabel#heading {{font-family:'Inter Display';font-weight:650;}}
+    QLabel#brand {{font-size:21px;}}
+    QLabel#title {{font-size:28px;color:white;}}
+    QLabel#heading {{font-size:18px;}}
+    QLabel#name {{font-size:15px;font-weight:600;}}
     QLabel#muted {{color:{muted};font-size:13px;}}
-    QLabel#caption {{color:{muted};font-size:12px;}}
-    QFrame#rail {{background:#102039; border:0;}}
-    QFrame#rail QLabel {{color:#f6faff;}}
-    QFrame#rail QLabel#caption {{color:#a1bad6;}}
-    QFrame#rail QLabel#brand {{font-size:20px;font-weight:700;}}
-    QPushButton#nav {{text-align:left;padding:13px 15px;background:transparent;border:0;color:#d4e5fa;font-weight:600;}}
-    QPushButton#nav:hover {{background:#1b3555;}}
-    QPushButton#nav:checked {{background:#244773;color:white;}}
-    QFrame#card,QPushButton#tool {{background:{card};border:1px solid {edge};border-radius:13px;}}
-    QPushButton, QLineEdit, QComboBox, QPlainTextEdit {{background:{card};border:1px solid {edge};border-radius:8px;padding:8px 12px;}}
-    QPushButton {{font-weight:550;}}
-    QPushButton#tool:hover,QPushButton:hover {{background:{hover};border-color:{colors[0]};}}
-    QPushButton#tool:pressed,QPushButton:pressed {{background:{edge};}}
-    QPushButton#primary {{background:#1767be; color:white;border:1px solid #1767be;}}
-    QPushButton#primary:hover {{background:#19569c;}}
-    QPushButton:focus,QPushButton#nav:focus,QPushButton#tool:focus,QLineEdit:focus,QComboBox:focus {{border:2px solid {colors[0]};}}
-    QPushButton#tool:disabled {{background:{bg};border-color:{edge};}}
-    QPushButton#tool QLabel:disabled {{color:{muted};}}
-    QLabel#key {{background:{bg};border:1px solid {edge};border-radius:5px;color:{muted};padding:3px 6px;font-size:11px;}}
-    QToolTip,QMenu,QComboBox QAbstractItemView {{background:{card};color:{ink};border:1px solid {edge};padding:5px;}}
+    QLabel#subtitle {{color:#e5e6ff;font-size:14px;}}
+    QLabel#number {{background:{hover};color:{accent};font-weight:700;border-radius:13px;}}
+    QFrame#group {{background:{card};border-radius:16px;border:1px solid {edge};}}
+    QFrame#tabs {{background:{track};border-radius:13px;}}
+    QPushButton,QComboBox,QLineEdit {{background:{card};border:1px solid {edge};border-radius:10px;padding:8px 13px;}}
+    QLineEdit {{padding-left:7px;selection-background-color:#5359c9;}}
+    QPushButton {{font-weight:600;}}
+    QPushButton#row {{border:2px solid transparent;border-radius:11px;padding:0;background:transparent;}}
+    QPushButton#nav {{border:1px solid transparent;border-radius:10px;color:{muted};background:transparent;padding:7px 12px;}}
+    QPushButton:hover, QPushButton#row:hover, QPushButton#nav:hover, QComboBox:hover {{background:{hover};color:{ink};}}
+    QPushButton#nav:checked {{background:{thumb};color:{ink};border:1px solid {edge};}}
+    QPushButton#row:pressed {{background:{track};}}
+    QPushButton#row QLabel:disabled {{color:{muted};}}
+    QLabel#key {{background:{bg};border:1px solid {edge};border-radius:5px;color:{muted};padding:2px 6px;font-size:12px;}}
+    QFrame#line {{background:{edge};}}
+    QPushButton#primary {{background:#ffffff;color:#202142;padding:8px 17px;border:1px solid #ffffff;}}
+    QPushButton#primary:hover {{background:#e6e6fc;}}
+    QPushButton#glass {{background:rgba(255,255,255,27);border:1px solid rgba(255,255,255,74);color:white;}}
+    QPushButton#glass:hover {{background:rgba(255,255,255,50);}}
+    QPushButton#link {{border:none;background:transparent;padding:3px;color:{accent};font-size:13px;}}
+    QPushButton#link:hover {{text-decoration:underline;}}
+    QPushButton:focus, QPushButton#row:focus, QPushButton#nav:focus, QPushButton#link:focus,
+    QLineEdit:focus, QComboBox:focus {{border:2px solid {accent};}}
+    QPushButton#primary:focus, QPushButton#glass:focus {{border:2px solid #ffcf88;}}
+    QToolTip,QMenu,QComboBox QAbstractItemView,QPlainTextEdit {{background:{card};color:{ink};border:1px solid {edge};padding:5px;}}
+    QMenu::item {{padding:7px 15px;}}
     QMenu::item:selected {{background:{hover};}}
     """

@@ -9,6 +9,7 @@ os.environ["QT_QPA_PLATFORM"] = "offscreen"
 from PySide6.QtGui import QFont, QIcon, QImage, QPainter
 from PySide6.QtWidgets import QApplication, QLineEdit, QMessageBox
 from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 import dbus
 
 import actions
@@ -82,6 +83,54 @@ class Tests(unittest.TestCase):
             self.assertIsNone(w.device)
             self.assertFalse(any(b.isEnabled() for b in w.phone_actions.values()))
             w.hide()
+            w.shutdown()
+
+    def test_keyboard_and_layouts(self):
+        with patch.object(Hub, "refresh"), patch("hub.QSystemTrayIcon.show"), patch("actions.Awake"):
+            w = Hub()
+            w.show()
+            w.update_phones([])
+            QTest.qWait(30)
+            QTest.keyClick(w, Qt.Key_2, Qt.ControlModifier)
+            self.assertEqual(w.stack.currentIndex(), 1)
+            self.assertTrue(w.guide.isVisible())
+            self.assertFalse(any(item.isVisible() for item in w.phone_actions.values()))
+            QTest.keyClick(w, Qt.Key_K, Qt.ControlModifier)
+            self.assertTrue(w.search.hasFocus())
+            QTest.keyClicks(w.search, "fancyzones")
+            with patch.object(w, "overlay") as run:
+                QTest.keyClick(w.search, Qt.Key_Return)
+                run.assert_called_once_with(actions.tiles)
+            QTest.keyClick(w.search, Qt.Key_Escape)
+            self.assertTrue(all(t.isVisible() for t in w.tools))
+            for width in (560, 865, 866, 986, 1600):
+                w.resize(width, 700)
+                for i in (0, 1):
+                    w.page(i)
+                    QTest.qWait(25)
+                    self.assertEqual(w.stack.currentWidget().horizontalScrollBar().maximum(), 0, (width, i))
+            w.update_phones([Phone("id", "A very long phone name " * 3, False)])
+            self.assertFalse(w.guide.isVisible())
+            self.assertFalse(any(b.isVisible() for b in w.phone_actions.values()))
+            self.assertTrue(w.usb.isVisible())
+            w.hide()
+            w.shutdown()
+
+    def test_timer(self):
+        with patch.object(Hub, "refresh"), patch("hub.QSystemTrayIcon.show"), patch("actions.Awake"):
+            w = Hub()
+            w.awake.cookie = None
+            w.minutes = 120
+            w.awake_btn.click()
+            w.awake.set.assert_called_with(True)
+            self.assertTrue(w.sky.sunrise)
+            self.assertEqual(w.sleep_timer.interval(), 7200000)
+            self.assertTrue(w.duration.isHidden())
+            w.sleep_timer.start(1)
+            QTest.qWait(35)
+            w.awake.set.assert_called_with(False)
+            self.assertFalse(w.sky.sunrise)
+            self.assertFalse(w.duration.isHidden())
             w.shutdown()
 
     def test_color_picker(self):
