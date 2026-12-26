@@ -14,7 +14,8 @@ Closing the window keeps the tray running. Disable **G14 Hub** in KDE Autostart 
 The hub checks paired phones and tablets every 12 seconds. It reads notifications only when you open Notifications.
 KDE Connect manages its own background sync. Review its clipboard and notification settings before sharing sensitive data.
 Sending files, sharing the clipboard manually and ringing a phone each require confirmation.
-Messages opens KDE Connect SMS. Voice calls are outside this build.
+Messages opens KDE Connect SMS. If no texts load within 15 seconds, the Messages row shows how to fix it.
+Voice calls are outside this build.
 
 USB mirroring runs [scrcpy](https://github.com/Genymobile/scrcpy) separately. It targets the single USB device, regardless of the selected KDE Connect phone.
 USB debugging gives this computer control of the phone. Authorize only your own trusted computer. Disconnect and turn off debugging when done.

@@ -2,19 +2,19 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
 from PySide6.QtGui import QFont, QIcon, QImage, QPainter
-from PySide6.QtWidgets import QApplication, QLineEdit, QMessageBox
+from PySide6.QtWidgets import QApplication, QLabel, QLineEdit, QMessageBox
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 import dbus
 
 import actions
-from connect import Phone, read_phones, notifications
-from hub import Hub
+from connect import Phone, has_texts, read_phones, notifications
+from hub import Hub, NO_TEXTS, SMS_TEXT
 
 
 class FakeConnect:
@@ -82,6 +82,44 @@ class Tests(unittest.TestCase):
             w.update_phones(None)
             self.assertIsNone(w.device)
             self.assertFalse(any(b.isEnabled() for b in w.phone_actions.values()))
+            w.hide()
+            w.shutdown()
+
+    def test_no_texts_hint(self):
+        bus = Mock()
+        for threads, found in (([], False), (["thread"], True)):
+            bus.call_blocking.return_value = threads
+            self.assertIs(has_texts(bus, "one"), found)
+        with patch.object(Hub, "refresh"), patch("hub.QSystemTrayIcon.show"), patch("actions.Awake"):
+            w = Hub()
+            phones = [Phone("one", "One", True, ("kdeconnect_sms",)), Phone("two", "Two", True, ("kdeconnect_sms",))]
+            w.refresh = lambda: w.update_phones(phones)
+            w.refresh()
+            w.page(1)
+            w.show()
+            sms = w.phone_actions["sms"]
+            hint = sms.findChild(QLabel, "muted")
+            with patch.object(w, "launch") as launch, patch("hub.QTimer.singleShot") as later:
+                sms.click()
+                launch.assert_called_once_with("kdeconnect-sms", "--device", "one")
+                check = later.call_args.args[1]
+            with patch.object(w, "work", side_effect=lambda run, done, fail: done(False)):
+                check()
+            self.assertEqual(hint.text(), NO_TEXTS)
+            self.assertEqual(sms.accessibleDescription(), NO_TEXTS)
+            for width in (560, 866, 986):
+                w.resize(width, 700)
+                QTest.qWait(25)
+                self.assertGreaterEqual(hint.height(), hint.heightForWidth(hint.width()), width)
+            w.choose.setCurrentIndex(1)
+            self.assertEqual(hint.text(), SMS_TEXT)
+            w.choose.setCurrentIndex(0)
+            with patch.object(w, "work", side_effect=lambda run, done, fail: fail()):
+                check()
+            self.assertEqual(hint.text(), NO_TEXTS)
+            with patch.object(w, "work", side_effect=lambda run, done, fail: done(True)):
+                check()
+            self.assertEqual(hint.text(), SMS_TEXT)
             w.hide()
             w.shutdown()
 

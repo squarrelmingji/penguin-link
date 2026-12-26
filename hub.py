@@ -15,11 +15,13 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QDialog, Q
     QSystemTrayIcon, QVBoxLayout, QWidget)
 
 import actions
-from connect import read_phones, notifications
+from connect import has_texts, read_phones, notifications
 from style import icon, theme
 from landscape import Landscape
 
 APP_ID = "local.g14.Hub"
+SMS_TEXT = "Read and reply to SMS"
+NO_TEXTS = "No texts loaded. On your phone, allow SMS for KDE Connect, then reopen Messages."
 
 
 def label(text, role="", wrap=False):
@@ -70,6 +72,7 @@ class Hub(QMainWindow):
         self.setStyleSheet(css)
         self.phones = []
         self.device = None
+        self.textless = None
         self.pending = False
         self.awake = actions.Awake()
         self.sleep_timer = QTimer(self, singleShot=True)
@@ -478,7 +481,7 @@ class Hub(QMainWindow):
         guide.addLayout(code)
         self.phone_actions = {}
         items = [
-            ("messages", "Messages", "Read and reply to SMS", "sms", "teal"),
+            ("messages", "Messages", SMS_TEXT, "sms", "teal"),
             ("bell", "Notifications", "View recent phone alerts", "notifications", "orange"),
             ("ring", "Find phone", "Make your phone ring", "findmyphone", "rose"),
             ("send", "Send files", "Choose files to share", "share", "blue"),
@@ -558,6 +561,10 @@ class Hub(QMainWindow):
             enabled = bool(device and device.supports(name))
             b.setEnabled(enabled)
             b.setToolTip("" if enabled else "Connect your phone and enable this plugin in KDE Connect.")
+        sms = self.phone_actions["sms"]
+        text = NO_TEXTS if device and device.id == self.textless else SMS_TEXT
+        sms.findChild(QLabel, "muted").setText(text)
+        sms.setAccessibleDescription(text)
         tooltip = "G14 Hub · " + escape(title) + (" · " + status if device else "")
         if self.tray.toolTip() != tooltip:
             self.tray.setToolTip(tooltip)
@@ -593,6 +600,8 @@ class Hub(QMainWindow):
         fail = lambda: self.message("Phone unavailable. Check KDE Connect and phone permissions.")
         if plugin == "sms":
             self.launch("kdeconnect-sms", "--device", phone.id)
+            # KDE Connect SMS requests threads itself. The first ones arrive within seconds.
+            QTimer.singleShot(15000, partial(self.check_texts, phone.id))
             return
         if plugin == "notifications":
             self.work(partial(with_bus, notifications, phone.id),
@@ -614,6 +623,12 @@ class Hub(QMainWindow):
                 return
         self.work(partial(actions.phone_command, phone.id, *args),
                   lambda _: self.message("Request sent to KDE Connect."), fail)
+
+    def check_texts(self, phone):
+        def done(found):
+            self.textless = None if found else phone
+            self.refresh()
+        self.work(partial(with_bus, has_texts, phone), done, lambda: None)
 
     def show_alerts(self, phone, text):
         if not self.isVisible() or self.stack.currentIndex() != 1 or not self.device or phone.id != self.device.id:

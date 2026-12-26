@@ -63,6 +63,11 @@ def read_phones(bus):
     return sorted(phones, key=lambda p: (not p.online, p.name.lower(), p.id))
 
 
+def has_texts(bus, device):
+    return bool(bus.call_blocking(SERVICE, ROOT + "/devices/" + device, DEVICE + ".conversations",
+                                  "activeConversations", "", (), timeout=2))
+
+
 def notifications(bus, device):
     path = ROOT + "/devices/" + device + "/notifications"
     interface = DEVICE + ".notifications"
