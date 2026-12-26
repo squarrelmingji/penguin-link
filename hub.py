@@ -19,7 +19,7 @@ from connect import has_texts, read_phones, notifications
 from style import icon, theme
 from landscape import Landscape
 
-APP_ID = "local.g14.Hub"
+APP_ID = "io.github.squarrelmingji.TandemDeck"
 SMS_TEXT = "Read and reply to SMS"
 NO_TEXTS = "No texts loaded. On your phone, allow SMS for KDE Connect, then reopen Messages."
 
@@ -63,7 +63,7 @@ class Hub(QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("G14 Hub")
+        self.setWindowTitle("Tandem Deck")
         self.resize(986, 702)
         self.setMinimumSize(560, 490)
         self.pool = ThreadPoolExecutor(max_workers=3)
@@ -94,7 +94,7 @@ class Hub(QMainWindow):
         logo = label("")
         logo.setPixmap(self.windowIcon().pixmap(36, 36))
         brand.addWidget(logo)
-        self.wordmark = label("G14 Hub", "brand")
+        self.wordmark = label("Tandem Deck", "brand")
         brand.addWidget(self.wordmark)
         brand.addStretch()
         header.addLayout(brand, 0, 0)
@@ -145,10 +145,10 @@ class Hub(QMainWindow):
                              ("KDE Connect", lambda: self.launch("kdeconnect-app"))]:
             self.menu.addAction(text).triggered.connect(action)
         self.menu.addSeparator()
-        self.menu.addAction("Quit G14 Hub").triggered.connect(QApplication.quit)
+        self.menu.addAction("Quit Tandem Deck").triggered.connect(QApplication.quit)
         self.tray.setContextMenu(self.menu)
         self.tray.activated.connect(self.clicked_tray)
-        self.tray.setToolTip("G14 Hub")
+        self.tray.setToolTip("Tandem Deck")
         self.tray.show()
         self.refresh_timer = QTimer(self)
         self.refresh_timer.timeout.connect(self.refresh)
@@ -307,7 +307,7 @@ class Hub(QMainWindow):
         page = self.canvas()
         self.sky, hero = self.banner(page)
         hero.addWidget(label("Keep awake", "title"))
-        self.awake_label = label("Prevent your G14 from going to sleep.", "subtitle", True)
+        self.awake_label = label("Prevent this computer from going to sleep.", "subtitle", True)
         hero.addWidget(self.awake_label)
         hero.addSpacing(12)
         controls = QHBoxLayout()
@@ -325,12 +325,16 @@ class Hub(QMainWindow):
         controls.addWidget(self.awake_btn)
         controls.addStretch()
         hero.addLayout(controls)
+        my_pc = Path.home() / ".local/share/applications/dolphin-mypc.desktop"
+        files = ("folder", "My PC", "Browse folders and drives in Dolphin", lambda: self.launch("gio", "launch", str(my_pc)), "blue")
+        if not my_pc.is_file():
+            files = ("folder", "Files", "Browse folders and drives in Dolphin", lambda: self.launch("dolphin"), "blue")
         targets = [
             ("tiles", "Window layouts", "Arrange windows in custom zones", lambda: self.overlay(actions.tiles), "blue", "Meta + T"),
             ("search", "Quick launcher", "Find apps and files with KRunner", lambda: self.launch("krunner"), "lilac", "Alt + Space"),
             ("keys", "Shortcuts", "Customize keyboard shortcuts", lambda: self.launch("systemsettings", "kcm_keys"), "slate"),
             ("share", "Deskflow", "Share your mouse and keyboard across PCs", lambda: self.launch("deskflow"), "teal"),
-            ("folder", "My PC", "Browse folders and drives in Dolphin", lambda: self.launch("gio", "launch", str(Path.home() / ".local/share/applications/dolphin-mypc.desktop")), "blue"),
+            files,
             ("screen", "Screen capture", "Take screenshots or record video", lambda: self.launch("spectacle", "-l"), "rose"),
             ("text", "Text extractor", "Copy English text from the screen", lambda: self.overlay(actions.extract), "blue"),
             ("color", "Color picker", "Copy a pixel’s hex code", lambda: self.overlay(actions.color), "lilac"),
@@ -400,7 +404,7 @@ class Hub(QMainWindow):
             self.awake_label.setText("Automatic sleep paused until " + end.strftime("%H:%M"))
             self.sleep_timer.start(self.minutes * 60000)
         else:
-            self.awake_label.setText("Prevent your G14 from going to sleep.")
+            self.awake_label.setText("Prevent this computer from going to sleep.")
             self.sleep_timer.stop()
 
     def overlay(self, function):
@@ -565,7 +569,7 @@ class Hub(QMainWindow):
         text = NO_TEXTS if device and device.id == self.textless else SMS_TEXT
         sms.findChild(QLabel, "muted").setText(text)
         sms.setAccessibleDescription(text)
-        tooltip = "G14 Hub · " + escape(title) + (" · " + status if device else "")
+        tooltip = "Tandem Deck · " + escape(title) + (" · " + status if device else "")
         if self.tray.toolTip() != tooltip:
             self.tray.setToolTip(tooltip)
             self.tray.setIcon(self.phone_icon(device))
@@ -678,8 +682,8 @@ class Launcher(QObject):
 
 def main():
     app = QApplication(sys.argv)
-    app.setApplicationName("G14 Hub")
-    app.setDesktopFileName("g14-hub")
+    app.setApplicationName("Tandem Deck")
+    app.setDesktopFileName("tandem-deck")
     app.setWindowIcon(QIcon(str(actions.ROOT / "hub.svg")))
     app.setQuitOnLastWindowClosed(False)
     bus = QDBusConnection.sessionBus()
