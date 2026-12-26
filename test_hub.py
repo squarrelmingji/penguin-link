@@ -6,9 +6,10 @@ from unittest.mock import Mock, patch
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
-from PySide6.QtGui import QFont, QIcon, QImage, QPainter
-from PySide6.QtWidgets import QApplication, QLabel, QLineEdit, QMessageBox
-from PySide6.QtCore import QMimeData, Qt
+from PySide6 import QtGui
+from PySide6.QtGui import QFont, QIcon, QImage, QPainter, QTextDocumentFragment
+from PySide6.QtWidgets import QApplication, QDialog, QLabel, QLineEdit, QMessageBox
+from PySide6.QtCore import QEvent, QMimeData, Qt
 from PySide6.QtTest import QTest
 import dbus
 
@@ -102,6 +103,9 @@ class Tests(unittest.TestCase):
         for threads, found in (([], False), (["thread"], True)):
             bus.call_blocking.return_value = threads
             self.assertIs(has_texts(bus, "one"), found)
+        self.assertEqual(bus.call_blocking.call_args.args[:4], (
+            "org.kde.kdeconnect", "/modules/kdeconnect/devices/one",
+            "org.kde.kdeconnect.device.conversations", "activeConversations"))
         with patch.object(Hub, "refresh"), patch("hub.QSystemTrayIcon.show"), patch("actions.Awake"):
             w = Hub()
             phones = [Phone("one", "One", True, ("kdeconnect_sms",)), Phone("two", "Two", True, ("kdeconnect_sms",))]
@@ -120,7 +124,7 @@ class Tests(unittest.TestCase):
             self.assertEqual(hint.text(), NO_TEXTS)
             self.assertEqual(sms.accessibleDescription(), NO_TEXTS)
             for width in (560, 866, 986):
-                w.resize(width, 700)
+                w.resize(width, 490)
                 QTest.qWait(25)
                 self.assertGreaterEqual(hint.height(), hint.heightForWidth(hint.width()), width)
             w.choose.setCurrentIndex(1)
@@ -130,8 +134,31 @@ class Tests(unittest.TestCase):
                 check()
             self.assertEqual(hint.text(), NO_TEXTS)
             with patch.object(w, "work", side_effect=lambda run, done, fail: done(True)):
+                w.check_texts("two")
+                self.assertEqual(hint.text(), NO_TEXTS)
                 check()
             self.assertEqual(hint.text(), SMS_TEXT)
+            w.hide()
+            w.shutdown()
+
+    def test_phone_text(self):
+        with patch.object(Hub, "refresh"), patch("hub.QSystemTrayIcon.show"), patch("actions.Awake"):
+            w = Hub()
+            w.page(1)
+            w.show()
+            for name in ("Tom & Jerry", "Tom <b>Jerry"):
+                phone = Phone("one", name, True, ("kdeconnect_findmyphone",))
+                w.update_phones([phone])
+                with patch.object(QMessageBox, "question", return_value=QMessageBox.Cancel) as ask:
+                    w.phone_actions["findmyphone"].click()
+                for text in (ask.call_args.args[2], w.device_title.toolTip(), w.tabs.button(1).toolTip()):
+                    self.assertTrue(QtGui.Qt.mightBeRichText(text))
+                    self.assertIn(name, QTextDocumentFragment.fromHtml(text).toPlainText())
+                self.assertIn(name, w.tray.toolTip())  # Plasma shows this one as plain text.
+            with patch.object(QDialog, "exec"):
+                w.show_alerts(phone, "Private")
+            QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+            self.assertEqual(w.findChildren(QDialog), [])
             w.hide()
             w.shutdown()
 

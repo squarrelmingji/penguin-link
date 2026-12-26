@@ -46,18 +46,20 @@ KRename previews batch changes. Configure Deskflow separately on each computer b
 
 ## Messages troubleshooting
 
-Messages opens KDE Connect SMS. If no texts load within 15 seconds, the Messages row shows how to fix it.
+Messages opens KDE Connect SMS. If no texts load within 15 seconds, the Messages row suggests what to check.
+Allow SMS for KDE Connect in Android settings, then reopen Messages. A slow phone can need longer.
 Voice calls are not supported.
 
-Android 17 [holds back texts with login codes for three hours](https://developer.android.com/about/versions/17/behavior-changes-all).
+Android 17 [can hold back texts with login codes for three hours](https://developer.android.com/about/versions/17/behavior-changes-all).
 It can also hide texts that KDE Connect itself sent. See [KDE bug 523424](https://bugs.kde.org/show_bug.cgi?id=523424) for details and a workaround.
 
 ## Privacy and safety
 
 The app checks paired phones and tablets every 12 seconds. It reads notifications only when you open Notifications.
-After you open Messages, it asks KDE Connect once for loaded conversations to see if there are any. It does not store them.
+After you open Messages, it asks KDE Connect once for loaded conversations.
+The reply includes the latest text and phone numbers in each one. The app checks only if the list is empty, then discards it.
 KDE Connect manages its own background sync. Review its clipboard and notification settings before sharing sensitive data.
-Sending files, sharing the clipboard manually and ringing a phone each require confirmation.
+Sending files, sharing the clipboard manually (text, image or file) and ringing a phone each require confirmation.
 
 USB mirroring targets the single USB device, regardless of the selected KDE Connect phone.
 USB debugging gives this computer control of the phone. Authorize only your own trusted computer. Turn debugging off when done.
