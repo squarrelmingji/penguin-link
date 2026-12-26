@@ -23,4 +23,5 @@ runtime/bin/tesseract --version
 runtime/bin/krename --version
 LD_LIBRARY_PATH="$PWD/runtime/lib64" runtime/bin/deskflow-core --version
 runtime/scrcpy/scrcpy --version
-cp -a runtime "$root/"
+# scrcpy leaves adb running. Replace its file, since a running one cannot be overwritten.
+cp -a --remove-destination runtime "$root/"
