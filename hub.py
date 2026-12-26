@@ -626,10 +626,10 @@ class Hub(QMainWindow):
                                     QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel) != QMessageBox.Yes:
                 return
         if plugin == "clipboard":
-            # KDE Connect keeps old text after clipboard is cleared, then sends that.
+            # KDE Connect ignores empty text and empty file lists, then sends older content.
             mime = QApplication.clipboard().mimeData()
-            if not mime or not (mime.urls() or mime.hasImage() or mime.text()):
-                self.message("Clipboard is empty. Nothing sent.")
+            if not mime or not (mime.urls() if mime.hasUrls() else mime.hasImage() or mime.text()):
+                self.message("Clipboard is empty or unreadable. Nothing sent.")
                 return
         self.work(partial(actions.phone_command, phone.id, *args),
                   lambda _: self.message("Request sent to KDE Connect."), fail)

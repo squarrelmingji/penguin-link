@@ -8,7 +8,7 @@ os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
 from PySide6.QtGui import QFont, QIcon, QImage, QPainter
 from PySide6.QtWidgets import QApplication, QLabel, QLineEdit, QMessageBox
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QMimeData, Qt
 from PySide6.QtTest import QTest
 import dbus
 
@@ -81,6 +81,11 @@ class Tests(unittest.TestCase):
                 run.assert_not_called()
             with patch.object(w, "work") as run, patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
                 QApplication.clipboard().clear()
+                w.phone_actions["clipboard"].click()
+                mime = QMimeData()
+                mime.setData("text/uri-list", b"")
+                mime.setText("Example")
+                QApplication.clipboard().setMimeData(mime)
                 w.phone_actions["clipboard"].click()
                 run.assert_not_called()
                 QApplication.clipboard().setText("Example")
