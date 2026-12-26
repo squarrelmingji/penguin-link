@@ -21,7 +21,7 @@ from landscape import Landscape
 
 APP_ID = "io.github.squarrelmingji.PenguinLink"
 SMS_TEXT = "Read and reply to SMS"
-NO_TEXTS = "No texts loaded. On your phone, allow SMS for KDE Connect, then reopen Messages."
+NO_TEXTS = "No texts yet. Check KDE Connect's SMS permission on your phone."
 
 
 def label(text, role="", wrap=False):
@@ -31,6 +31,11 @@ def label(text, role="", wrap=False):
     item.setText(text)
     item.setWordWrap(wrap)
     return item
+
+
+def literal(text):
+    # Qt guesses format. Tag forces rich text, so escaped names show as typed.
+    return f"<span>{escape(text)}</span>"
 
 
 def button(text, callback, role=""):
@@ -72,7 +77,7 @@ class Hub(QMainWindow):
         self.setStyleSheet(css)
         self.phones = []
         self.device = None
-        self.textless = None
+        self.textless = set()
         self.pending = False
         self.awake = actions.Awake()
         self.sleep_timer = QTimer(self, singleShot=True)
@@ -489,7 +494,7 @@ class Hub(QMainWindow):
             ("bell", "Notifications", "View recent phone alerts", "notifications", "orange"),
             ("ring", "Find phone", "Make your phone ring", "findmyphone", "rose"),
             ("send", "Send files", "Choose files to share", "share", "blue"),
-            ("clipboard", "Send clipboard", "Share current clipboard text", "clipboard", "lilac"),
+            ("clipboard", "Send clipboard", "Share copied text, image or file", "clipboard", "lilac"),
             ("phone", "Test connection", "Send a ping to your phone", "ping", "slate"),
         ]
         for glyph, title, desc, plugin, tone in items:
@@ -547,7 +552,7 @@ class Hub(QMainWindow):
         if device:
             title = device.name
             status = device.status() if device.online else "Offline. Open KDE Connect on both devices and check Wi-Fi."
-        self.device_title.setToolTip(escape(title))
+        self.device_title.setToolTip(literal(title) if device else title)
         self.elide_name()
         self.device_status.setText(status)
         self.manage.setText("Open KDE Connect" if device or unavailable else "Pair phone")
@@ -556,7 +561,7 @@ class Hub(QMainWindow):
         self.phone_sky.update()
         for column, _ in self.phone_groups:
             column.setVisible(bool(device and device.online))
-        self.tabs.button(1).setToolTip(f"{title}  {status}" if device else title)
+        self.tabs.button(1).setToolTip(literal(f"{title}  {status}") if device else title)
         if device and device.online and device.charge is not None:
             self.tabs.button(1).setText(f" Phone  {device.charge}%")
         else:
@@ -566,10 +571,10 @@ class Hub(QMainWindow):
             b.setEnabled(enabled)
             b.setToolTip("" if enabled else "Connect your phone and enable this plugin in KDE Connect.")
         sms = self.phone_actions["sms"]
-        text = NO_TEXTS if device and device.id == self.textless else SMS_TEXT
+        text = NO_TEXTS if device and device.id in self.textless else SMS_TEXT
         sms.findChild(QLabel, "muted").setText(text)
         sms.setAccessibleDescription(text)
-        tooltip = "Penguin Link · " + escape(title) + (" · " + status if device else "")
+        tooltip = "Penguin Link · " + title + (" · " + status if device else "")
         if self.tray.toolTip() != tooltip:
             self.tray.setToolTip(tooltip)
             self.tray.setIcon(self.phone_icon(device))
@@ -622,7 +627,7 @@ class Hub(QMainWindow):
         if plugin != "ping":
             if plugin != "share":
                 verb = "Ring" if plugin == "findmyphone" else "Send current clipboard to"
-            if QMessageBox.question(self, "Confirm", f"{verb} {escape(phone.name)}?",
+            if QMessageBox.question(self, "Confirm", literal(f"{verb} {phone.name}?"),
                                     QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel) != QMessageBox.Yes:
                 return
         if plugin == "clipboard":
@@ -636,7 +641,7 @@ class Hub(QMainWindow):
 
     def check_texts(self, phone):
         def done(found):
-            self.textless = None if found else phone
+            (self.textless.discard if found else self.textless.add)(phone)
             self.refresh()
         self.work(partial(with_bus, has_texts, phone), done, lambda: None)
 
@@ -653,6 +658,7 @@ class Hub(QMainWindow):
         layout.addWidget(view)
         layout.addWidget(button("Close", dialog.accept))
         dialog.exec()
+        dialog.deleteLater()  # Drop notification text now, not at exit.
 
     def start_mirror(self):
         if self.mirror_process and self.mirror_process.poll() is None:
