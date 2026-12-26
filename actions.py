@@ -52,7 +52,7 @@ def recognize(path):
 
 
 def extract():
-    with TemporaryDirectory(prefix="tandem-deck-text-") as folder:
+    with TemporaryDirectory(prefix="penguin-link-text-") as folder:
         image = Path(folder) / "selection.png"
         subprocess.run(["spectacle", "-b", "-n", "-r", "-o", image], timeout=150)
         if not image.exists():
@@ -64,7 +64,7 @@ def mirror():
     scrcpy = RUNTIME / "scrcpy"
     env = dict(os.environ, ADB=str(scrcpy / "adb"), SCRCPY_SERVER_PATH=str(scrcpy / "scrcpy-server"))
     return subprocess.Popen([scrcpy / "scrcpy", "--select-usb", "--no-clipboard-autosync",
-                             "--window-title=Tandem Deck · Android"], env=env,
+                             "--window-title=Penguin Link · Android"], env=env,
                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
@@ -85,7 +85,7 @@ class Awake:
             return
         invoke = self.bus.get_object("org.freedesktop.PowerManagement", self.path, introspect=False)
         if enable:
-            self.cookie = invoke.Inhibit("Tandem Deck", "Keep awake", dbus_interface=self.interface,
+            self.cookie = invoke.Inhibit("Penguin Link", "Keep awake", dbus_interface=self.interface,
                                          signature="ss", timeout=3)
         else:
             invoke.UnInhibit(self.cookie, dbus_interface=self.interface, signature="u", timeout=3)

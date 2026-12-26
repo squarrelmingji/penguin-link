@@ -79,6 +79,13 @@ class Tests(unittest.TestCase):
                 for action in ("findmyphone", "clipboard"):
                     w.phone_actions[action].click()
                 run.assert_not_called()
+            with patch.object(w, "work") as run, patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
+                QApplication.clipboard().clear()
+                w.phone_actions["clipboard"].click()
+                run.assert_not_called()
+                QApplication.clipboard().setText("Example")
+                w.phone_actions["clipboard"].click()
+                run.assert_called_once()
             w.update_phones(None)
             self.assertIsNone(w.device)
             self.assertFalse(any(b.isEnabled() for b in w.phone_actions.values()))

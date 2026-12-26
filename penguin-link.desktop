@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=Tandem Deck
+Name=Penguin Link
 Comment=Desktop tools and phone controls
 Type=Application
 Exec=/usr/bin/python3 "@DIR@/hub.py"

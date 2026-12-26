@@ -19,7 +19,7 @@ from connect import has_texts, read_phones, notifications
 from style import icon, theme
 from landscape import Landscape
 
-APP_ID = "io.github.squarrelmingji.TandemDeck"
+APP_ID = "io.github.squarrelmingji.PenguinLink"
 SMS_TEXT = "Read and reply to SMS"
 NO_TEXTS = "No texts loaded. On your phone, allow SMS for KDE Connect, then reopen Messages."
 
@@ -63,7 +63,7 @@ class Hub(QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Tandem Deck")
+        self.setWindowTitle("Penguin Link")
         self.resize(986, 702)
         self.setMinimumSize(560, 490)
         self.pool = ThreadPoolExecutor(max_workers=3)
@@ -94,7 +94,7 @@ class Hub(QMainWindow):
         logo = label("")
         logo.setPixmap(self.windowIcon().pixmap(36, 36))
         brand.addWidget(logo)
-        self.wordmark = label("Tandem Deck", "brand")
+        self.wordmark = label("Penguin Link", "brand")
         brand.addWidget(self.wordmark)
         brand.addStretch()
         header.addLayout(brand, 0, 0)
@@ -145,10 +145,10 @@ class Hub(QMainWindow):
                              ("KDE Connect", lambda: self.launch("kdeconnect-app"))]:
             self.menu.addAction(text).triggered.connect(action)
         self.menu.addSeparator()
-        self.menu.addAction("Quit Tandem Deck").triggered.connect(QApplication.quit)
+        self.menu.addAction("Quit Penguin Link").triggered.connect(QApplication.quit)
         self.tray.setContextMenu(self.menu)
         self.tray.activated.connect(self.clicked_tray)
-        self.tray.setToolTip("Tandem Deck")
+        self.tray.setToolTip("Penguin Link")
         self.tray.show()
         self.refresh_timer = QTimer(self)
         self.refresh_timer.timeout.connect(self.refresh)
@@ -569,7 +569,7 @@ class Hub(QMainWindow):
         text = NO_TEXTS if device and device.id == self.textless else SMS_TEXT
         sms.findChild(QLabel, "muted").setText(text)
         sms.setAccessibleDescription(text)
-        tooltip = "Tandem Deck · " + escape(title) + (" · " + status if device else "")
+        tooltip = "Penguin Link · " + escape(title) + (" · " + status if device else "")
         if self.tray.toolTip() != tooltip:
             self.tray.setToolTip(tooltip)
             self.tray.setIcon(self.phone_icon(device))
@@ -624,6 +624,12 @@ class Hub(QMainWindow):
                 verb = "Ring" if plugin == "findmyphone" else "Send current clipboard to"
             if QMessageBox.question(self, "Confirm", f"{verb} {escape(phone.name)}?",
                                     QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel) != QMessageBox.Yes:
+                return
+        if plugin == "clipboard":
+            # KDE Connect keeps old text after clipboard is cleared, then sends that.
+            mime = QApplication.clipboard().mimeData()
+            if not mime or not (mime.urls() or mime.hasImage() or mime.text()):
+                self.message("Clipboard is empty. Nothing sent.")
                 return
         self.work(partial(actions.phone_command, phone.id, *args),
                   lambda _: self.message("Request sent to KDE Connect."), fail)
@@ -682,8 +688,8 @@ class Launcher(QObject):
 
 def main():
     app = QApplication(sys.argv)
-    app.setApplicationName("Tandem Deck")
-    app.setDesktopFileName("tandem-deck")
+    app.setApplicationName("Penguin Link")
+    app.setDesktopFileName("penguin-link")
     app.setWindowIcon(QIcon(str(actions.ROOT / "hub.svg")))
     app.setQuitOnLastWindowClosed(False)
     bus = QDBusConnection.sessionBus()
