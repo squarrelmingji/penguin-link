@@ -2,7 +2,7 @@
 
 A Phone Link style app for Linux. Android phone controls and desktop tools in one window for KDE Plasma.
 
-- **Phone:** battery, text messages, notifications, file sharing, clipboard, ring and USB screen mirroring.
+- **Phone:** battery, text messages, one-time code popups with a Copy button, notifications, file sharing, clipboard, ring and USB screen mirroring.
 - **Desktop:** window tiles, quick launcher, screen capture, text extractor, color picker, clipboard history, batch rename and a Keep awake timer.
 
 Penguin Link is a front end. [KDE Connect](https://kdeconnect.kde.org/), [scrcpy](https://github.com/Genymobile/scrcpy),
@@ -48,12 +48,18 @@ KRename previews batch changes. Configure Deskflow separately on each computer b
 
 Messages opens KDE Connect SMS. If no texts load within 15 seconds, the Messages row suggests what to check.
 Allow SMS for KDE Connect in Android settings, then reopen Messages. A slow phone can need longer.
+The same SMS access brings one-time code popups. They need Penguin Link running and a code of 4 to 8 digits.
 Voice calls are not supported.
 
 Android 17 [can hold back texts with login codes for three hours](https://developer.android.com/about/versions/17/behavior-changes-all).
 It can also hide texts that KDE Connect itself sent. See [KDE bug 523424](https://bugs.kde.org/show_bug.cgi?id=523424) for details and a workaround.
 
 ## Privacy and safety
+
+While a phone with the KDE Connect SMS plugin is connected, the app checks each new text for a one-time code.
+A text with a code appears on screen for up to a minute. The app does not save it.
+**Copy** puts the code in the clipboard, so clipboard history keeps it. Other programs you run can read these texts too.
+To stop this, turn off the SMS plugin for your phone in KDE Connect. Messages then stops too.
 
 The app checks paired phones and tablets every 12 seconds. It reads notifications only when you open Notifications.
 After you open Messages, it asks KDE Connect once for loaded conversations.
