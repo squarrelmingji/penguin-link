@@ -18,19 +18,24 @@ WORD = re.compile(r"\b(?:code|passcode|otp|pin|2fa|one[- ]time|verification|veri
 # shortcut: digits only, add letters when a real sender needs them
 NUMBER = re.compile(r"(?<![\w$€£*•…])(?<!\.\.)(?<!\d[-.,/: ])(?<!ending in )(?<!ending with )(?<!ending )(?<!\bto )"
                     r"(?:\d{3}[- ]\d{3}|\d{4,8})(?!\w|[-.,/: ]\d)", re.I)
-# "Code for account 1234 is 482913": number after "is" or ":" wins.
-STATED = re.compile(WORD.pattern + r"[^.!?\n]*?(?:\bis|:)\s*(" + NUMBER.pattern + ")", re.I)
+STATED = [re.compile(pattern, re.I) for pattern in (  # Best first.
+    WORD.pattern + r"(?:\s+is)?[:\s]*(" + NUMBER.pattern + ")",  # Code: 482913
+    "(" + NUMBER.pattern + r")\s+is\s+(?:your|the)\b",  # 482913 is your code
+    WORD.pattern + r"(?:[^.!?\n]|\.\S)*?\bis:?\s*(" + NUMBER.pattern + ")",  # Code for account 1234 is 482913
+)]
 
 
 def find_code(text):
+    text = text[:1000]  # Long texts make the patterns slow.
     words = list(WORD.finditer(text))
     numbers = list(NUMBER.finditer(text))
     if not words or not numbers:
         return None
-    stated = STATED.search(text)
-    best = stated[1] if stated else min(
-        numbers, key=lambda n: min(max(n.start() - w.end(), w.start() - n.end()) for w in words))[0]
-    return re.sub(r"\D", "", best)
+    for pattern in STATED:
+        if stated := pattern.search(text):
+            return re.sub(r"\D", "", stated[1])
+    nearest = min(numbers, key=lambda n: min(max(n.start() - w.end(), w.start() - n.end()) for w in words))
+    return re.sub(r"\D", "", nearest[0])
 
 
 class CodeAlerts:
