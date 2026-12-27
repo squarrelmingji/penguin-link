@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QDialog, Q
     QSystemTrayIcon, QVBoxLayout, QWidget)
 
 import actions
+from codes import CodeAlerts
 from connect import has_texts, read_phones, notifications
 from style import icon, theme
 from landscape import Landscape
@@ -78,6 +79,7 @@ class Hub(QMainWindow):
         self.phones = []
         self.device = None
         self.textless = set()
+        self.codes = None
         self.pending = False
         self.awake = actions.Awake()
         self.sleep_timer = QTimer(self, singleShot=True)
@@ -526,6 +528,8 @@ class Hub(QMainWindow):
     def update_phones(self, phones):
         self.pending = False
         self.phones = phones or []
+        if self.codes:
+            self.codes.watch(self.phones)
         selected = self.device.id if self.device else None
         self.choose.blockSignals(True)
         names = [device.name for device in self.phones]
@@ -704,6 +708,7 @@ def main():
             bus.call(QDBusMessage.createMethodCall(APP_ID, "/Hub", APP_ID, "phone" if "--phone" in sys.argv else "present"))
         return 0
     window = Hub()
+    window.codes = CodeAlerts()
     launcher = Launcher(window)
     bus.registerObject("/Hub", APP_ID, launcher, QDBusConnection.ExportAllSlots)
     if "--tray" not in sys.argv or not QSystemTrayIcon.isSystemTrayAvailable():

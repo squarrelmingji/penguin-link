@@ -8,7 +8,7 @@ test -x runtime/scrcpy/scrcpy
 test -x runtime/bin/tesseract
 install -d -m700 "$target"
 mkdir -p "$menu" "$startup"
-install -m 644 actions.py connect.py hub.py style.py landscape.py hub.svg android.png "$target"
+install -m 644 actions.py codes.py connect.py hub.py style.py landscape.py hub.svg android.png "$target"
 # scrcpy leaves adb running. Replace its file, since a running one cannot be overwritten.
 cp -a --remove-destination runtime "$target/"
 sed "s|@DIR@|$target|g" penguin-link.desktop | install -T -m 644 /dev/stdin "$target/penguin-link.desktop"

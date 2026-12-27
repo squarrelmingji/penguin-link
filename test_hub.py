@@ -1,5 +1,6 @@
 import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -14,6 +15,7 @@ from PySide6.QtTest import QTest
 import dbus
 
 import actions
+from codes import CodeAlerts, find_code
 from connect import Phone, has_texts, read_phones, notifications
 from hub import Hub, NO_TEXTS, SMS_TEXT
 
@@ -140,6 +142,72 @@ class Tests(unittest.TestCase):
             self.assertEqual(hint.text(), SMS_TEXT)
             w.hide()
             w.shutdown()
+
+    def test_find_code(self):
+        for text, code in {
+            "Your verification code is: 482913": "482913",
+            "G-482913 is your Google verification code.": "482913",
+            "482 913 is your login code. Don't share it.": "482913",
+            "WhatsApp code: 482-913": "482913",
+            "Card ending 1234. Your one-time code is 5678": "5678",
+            "Your code for card ending in 1234 is 482913": "482913",
+            "482913 is your bank security code for card ****1234": "482913",
+            "Your OTP 482913 for transaction ID: 987654": "482913",
+            "482913 is your code for order: 55512": "482913",
+            "Your code for order 55512 is 482913": "482913",
+            "482913 is your PayPal security code. Don't share this code. Text HELP to 72975": "482913",
+            "Use OTP 4829 to pay $1500.00. Not you? Call 800-555-1234": "4829",
+            "Code 482913. Not you? Call (800) 555-1234.": "482913",
+            "Your code is 482913.\n@example.com #482913": "482913",
+            "Meet at 1830": None,
+            "Use code SAVE20 by 2026-12-31": None,
+            "Zip code? Call 8005551234": None,
+            "Use code HOLIDAY. Reply STOP to 78787": None,
+        }.items():
+            self.assertEqual(find_code(text), code, text)
+
+    def test_code_alerts(self):
+        with patch("codes.dbus.SessionBus") as bus, patch("codes.DBusGMainLoop"):
+            alerts = CodeAlerts()
+        call = bus.return_value.call_async
+        phone = Phone("one", "One", True, ("kdeconnect_sms",))
+        alerts.watch([phone, Phone("two", "Two", True)])
+        alerts.watch([phone])
+        self.assertEqual([c.args[1] for c in call.call_args_list], ["/modules/kdeconnect/devices/one/sms"])
+        alerts.reconnected(True, path="/modules/kdeconnect/devices/one")
+        alerts.watch([phone])
+        self.assertEqual(call.call_count, 2)
+        call.call_args.args[7](None)  # Failed request runs again.
+        alerts.watch([phone])
+        self.assertEqual(call.call_count, 3)
+        with patch("codes.time.monotonic", return_value=time.monotonic() + 61):  # Phone can forget silently.
+            alerts.watch([phone])
+        self.assertEqual(call.call_count, 4)
+        call.reset_mock()
+
+        def text(body, uid, kind=1, age=0):
+            alerts.receive((1, body, [("12345",)], int((time.time() - age) * 1000), kind, 0, 7, uid, 1, []))
+        text("Your code is 482913", 1, kind=2)
+        text("Your code is 482913", 2, age=700)
+        text("Lunch?", 3)
+        call.assert_not_called()
+        with patch("codes.time.time", return_value=1000):
+            for _ in range(2):  # Reopening Messages repeats texts.
+                text("<b>Your code is 482913", 4)
+        call.assert_called_once()
+        args = call.call_args.args
+        self.assertEqual(args[5][3:6], ("Code from 12345", "&lt;b&gt;Your code is 482913", ["copy", "Copy 482913"]))
+        args[6](9)
+        call.reset_mock()
+        alerts.copy(8, "copy")  # Another app's popup.
+        call.assert_not_called()
+        alerts.copy(9, "copy")
+        self.assertEqual(call.call_args.args[3:6], ("setClipboardContents", "s", ("482913",)))
+        alerts.closed(9, 1)
+        self.assertEqual(call.call_args.args[3:6], ("CloseNotification", "u", (9,)))
+        call.reset_mock()
+        alerts.closed(9, 3)
+        call.assert_not_called()
 
     def test_phone_text(self):
         with patch.object(Hub, "refresh"), patch("hub.QSystemTrayIcon.show"), patch("actions.Awake"):
