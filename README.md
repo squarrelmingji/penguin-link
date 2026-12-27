@@ -52,7 +52,17 @@ The same SMS access brings one-time code popups. They need Penguin Link running 
 Voice calls are not supported.
 
 Android 17 [can hold back texts with login codes for three hours](https://developer.android.com/about/versions/17/behavior-changes-all).
-It can also hide texts that KDE Connect itself sent. See [KDE bug 523424](https://bugs.kde.org/show_bug.cgi?id=523424) for details and a workaround.
+Then no code popup appears in time. Android exempts companion apps. To register KDE Connect as one,
+turn on USB debugging, connect one phone by USB and run this with your computer's Wi-Fi MAC address:
+
+```sh
+runtime/scrcpy/adb shell cmd companiondevice associate 0 org.kde.kdeconnect_tp <MAC address>
+```
+
+KDE Connect can then read login codes at once and pass them to your computer. Android can also give companion apps extra background rights.
+To undo, run the same command with `disassociate`. Tested on one Samsung phone with Android 17. Other phones can need different options.
+
+Android can also hide texts that KDE Connect itself sent. See [KDE bug 523424](https://bugs.kde.org/show_bug.cgi?id=523424) for details and a workaround.
 
 ## Privacy and safety
 
