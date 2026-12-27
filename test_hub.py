@@ -151,13 +151,16 @@ class Tests(unittest.TestCase):
             "WhatsApp code: 482-913": "482913",
             "Card ending 1234. Your one-time code is 5678": "5678",
             "Your code for card ending in 1234 is 482913": "482913",
+            "482913 is the code for card ****1234": "482913",
+            "Your code for order 55512 is 482913": "482913",
+            "482913 is your PayPal security code. Don't share this code. Text HELP to 72975": "482913",
             "Use OTP 4829 to pay $1500.00. Not you? Call 800-555-1234": "4829",
             "Code 482913. Not you? Call (800) 555-1234.": "482913",
             "Your code is 482913.\n@example.com #482913": "482913",
             "Meet at 1830": None,
             "Use code SAVE20 by 2026-12-31": None,
             "Zip code? Call 8005551234": None,
-            "": None,
+            "Use code HOLIDAY. Reply STOP to 78787": None,
         }.items():
             self.assertEqual(find_code(text), code, text)
 
@@ -175,6 +178,9 @@ class Tests(unittest.TestCase):
         call.call_args.args[7](None)  # Failed request runs again.
         alerts.watch([phone])
         self.assertEqual(call.call_count, 3)
+        with patch("codes.time.monotonic", return_value=time.monotonic() + 61):  # Phone can forget silently.
+            alerts.watch([phone])
+        self.assertEqual(call.call_count, 4)
         call.reset_mock()
 
         def text(body, uid, kind=1, age=0):
@@ -195,6 +201,11 @@ class Tests(unittest.TestCase):
         call.assert_not_called()
         alerts.copy(9, "copy")
         self.assertEqual(call.call_args.args[3:6], ("setClipboardContents", "s", ("482913",)))
+        alerts.closed(9, 1)
+        self.assertEqual(call.call_args.args[3:6], ("CloseNotification", "u", (9,)))
+        call.reset_mock()
+        alerts.closed(9, 3)
+        call.assert_not_called()
 
     def test_phone_text(self):
         with patch.object(Hub, "refresh"), patch("hub.QSystemTrayIcon.show"), patch("actions.Awake"):

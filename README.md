@@ -56,8 +56,8 @@ It can also hide texts that KDE Connect itself sent. See [KDE bug 523424](https:
 
 ## Privacy and safety
 
-While a phone with the KDE Connect SMS plugin is connected, the app checks each new text for a one-time code.
-A text with a code appears on screen for up to a minute. The app does not save it.
+While a phone with the KDE Connect SMS plugin is connected, the app checks new texts for a one-time code.
+A text with a code appears on screen for up to a minute, then the app removes it from notification history. The app does not save it.
 **Copy** puts the code in the clipboard, so clipboard history keeps it. Other programs you run can read these texts too.
 To stop this, turn off the SMS plugin for your phone in KDE Connect. Messages then stops too.
 
